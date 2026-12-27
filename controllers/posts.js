@@ -167,11 +167,12 @@ module.exports = {
   deletePost: async (req, res) => {
     try {
       // Find post by id
-      let post = await Post.findById({ _id: req.params.id });
+      let post = await Post.findOne({ _id: req.params.id, user: req.user.id });
+      if (!post) return res.sendStatus(404);
       // Delete image from cloudinary
       await cloudinary.uploader.destroy(post.cloudinaryId);
       // Delete post from db
-      await Post.remove({ _id: req.params.id });
+      await Post.deleteOne({ _id: req.params.id, user: req.user.id });
       console.log("Deleted Post");
       res.redirect("/profile");
     } catch (err) {
