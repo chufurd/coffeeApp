@@ -1,116 +1,56 @@
 const passport = require("passport");
 const validator = require("validator");
 const User = require("../models/User");
-
-exports.getLogin = (req, res) => {
-  if (req.user) {
-    return res.redirect("/profile");
-  }
-  res.render("login", {
-    title: "Login",
-  });
-};
-
+const text = value => typeof value === "string" ? value : "";
+exports.getLogin = (req, res) => req.user ? res.redirect("/profile") : res.render("login", { title: "Login" });
+exports.getSignup = (req, res) => req.user ? res.redirect("/feed") : res.render("signup", { title: "Create Account" });
 exports.postLogin = (req, res, next) => {
-  const validationErrors = [];
-  if (!validator.isEmail(req.body.email))
-    validationErrors.push({ msg: "Please enter a valid email address." });
-  if (validator.isEmpty(req.body.password))
-    validationErrors.push({ msg: "Password cannot be blank." });
-
-  if (validationErrors.length) {
-    req.flash("errors", validationErrors);
+  const email = text(req.body.email).trim();
+  const password = text(req.body.password);
+  if (!validator.isEmail(email) || !password || Buffer.byteLength(password) > 72) {
+    req.flash("errors", { msg: "Enter a valid email address and password." });
     return res.redirect("/login");
   }
-  req.body.email = validator.normalizeEmail(req.body.email, {
-    gmail_remove_dots: false,
-  });
-
+  req.body.email = email.toLowerCase();
   passport.authenticate("local", (err, user, info) => {
-    if (err) {
-      return next(err);
-    }
+    if (err) return next(err);
     if (!user) {
-      req.flash("errors", info);
+      req.flash("errors", info || { msg: "Invalid email or password." });
       return res.redirect("/login");
     }
-    req.logIn(user, (err) => {
-      if (err) {
-        return next(err);
-      }
-      req.flash("success", { msg: "Success! You are logged in." });
-      res.redirect(req.session.returnTo || "/feed");
-    });
+    req.logIn(user, err => err ? next(err) : res.redirect("/feed"));
   })(req, res, next);
 };
-
-exports.logout = (req, res) => {
-  req.logout();
-  req.session.destroy((err) => {
-    if (err)
-      console.log("Error : Failed to destroy the session during logout.", err);
-    req.user = null;
+exports.postSignup = async (req, res, next) => {
+  const email = text(req.body.email).trim().toLowerCase();
+  const userName = text(req.body.userName).trim();
+  const password = text(req.body.password);
+  const errors = [];
+  if (!userName || userName.length > 50) errors.push({ msg: "Enter a username of 1–50 characters." });
+  if (!validator.isEmail(email)) errors.push({ msg: "Please enter a valid email address." });
+  if (password.length < 8 || Buffer.byteLength(password) > 72) errors.push({ msg: "Use a password of at least 8 characters (maximum 72 bytes)." });
+  if (password !== req.body.confirmPassword) errors.push({ msg: "Passwords do not match." });
+  if (errors.length) { req.flash("errors", errors); return res.redirect("/signup"); }
+  try {
+    if (await User.findOne({ $or: [{ email }, { userName }] })) {
+      req.flash("errors", { msg: "An account with that email or username already exists." });
+      return res.redirect("/signup");
+    }
+    const user = await User.create({ userName, email, password });
+    req.logIn(user, err => err ? next(err) : res.redirect("/feed"));
+  } catch (err) {
+    if (err.code === 11000) {
+      req.flash("errors", { msg: "An account with that email or username already exists." });
+      return res.redirect("/signup");
+    }
+    return next(err);
+  }
+};
+exports.logout = (req, res, next) => req.logout(err => {
+  if (err) return next(err);
+  req.session.destroy(err => {
+    if (err) return next(err);
+    res.clearCookie("cofree.sid");
     res.redirect("/");
   });
-};
-
-exports.getSignup = (req, res) => {
-  if (req.user) {
-    return res.redirect("/feed");
-  }
-  res.render("signup", {
-    title: "Create Account",
-  });
-};
-
-exports.postSignup = (req, res, next) => {
-  const validationErrors = [];
-  if (!validator.isEmail(req.body.email))
-    validationErrors.push({ msg: "Please enter a valid email address." });
-  if (!validator.isLength(req.body.password, { min: 8 }))
-    validationErrors.push({
-      msg: "Password must be at least 8 characters long",
-    });
-  if (req.body.password !== req.body.confirmPassword)
-    validationErrors.push({ msg: "Passwords do not match" });
-
-  if (validationErrors.length) {
-    req.flash("errors", validationErrors);
-    return res.redirect("../signup");
-  }
-  req.body.email = validator.normalizeEmail(req.body.email, {
-    gmail_remove_dots: false,
-  });
-
-  const user = new User({
-    userName: req.body.userName,
-    email: req.body.email,
-    password: req.body.password,
-  });
-
-  User.findOne(
-    { $or: [{ email: req.body.email }, { userName: req.body.userName }] },
-    (err, existingUser) => {
-      if (err) {
-        return next(err);
-      }
-      if (existingUser) {
-        req.flash("errors", {
-          msg: "Account with that email address or username already exists.",
-        });
-        return res.redirect("../signup");
-      }
-      user.save((err) => {
-        if (err) {
-          return next(err);
-        }
-        req.logIn(user, (err) => {
-          if (err) {
-            return next(err);
-          }
-          res.redirect("/feed");
-        });
-      });
-    }
-  );
-};
+});

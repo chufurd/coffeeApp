@@ -40,17 +40,17 @@
           method="POST"
         >
         <button class="<%if(post.bookmarks.includes(user.id)){ %> bi bi-bookmark-fill<%} else { %> bi bi-bookmark <% }%>
-          btn btn-primary" type="submit"></button>
+          btn btn-primary" type="submit" aria-label="Toggle bookmark"></button>
         </form>
 
-        <%if(post.user == user.id){ %>
+        <%if(String(post.user) === user.id){ %>
 
         <form
           action="/post/deletePost/<%= post.id %>?_method=DELETE"
           method="POST"
           class="col-3"
         >
-          <button class="btn btn-primary fa fa-trash" type="submit"></button>
+          <button class="btn btn-primary" type="submit">Delete</button>
         </form>
         <%}%>
       </div>

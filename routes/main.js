@@ -11,7 +11,7 @@ router.get("/profile", ensureAuth, postsController.getProfile);
 router.get("/feed", ensureAuth, postsController.getFeed);
 router.get("/login", authController.getLogin);
 router.post("/login", authController.postLogin);
-router.get("/logout", authController.logout);
+router.post("/logout", authController.logout);
 router.get("/signup", authController.getSignup);
 router.get("/my-recipes", ensureAuth, postsController.getRecipes);
 router.get("/bookmarks", ensureAuth, postsController.getBookmarks);

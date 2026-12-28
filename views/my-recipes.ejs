@@ -12,13 +12,13 @@
           <p class="card-text"><%= posts[i].caption %>.</p>
           <a href="/post/<%= posts[i]._id%>" class="btn btn-primary">View Recipe</a>
           <!-- <a href="/post/<%= posts[i]._id%>" class="btn btn-primary">Edit</a> -->
-          <%if(posts.user == user.id){ %>
+          <%if(String(posts[i].user) === user.id){ %>
           <form
-            action="/post/deletePost/<%= post.id %>?_method=DELETE"
+            action="/post/deletePost/<%= posts[i].id %>?_method=DELETE"
             method="POST"
             class="col-3"
           >
-            <button class="btn btn-primary fa fa-trash" type="submit"></button>
+            <button class="btn btn-primary" type="submit">Delete</button>
           </form>
           <%}%>
         </div>
