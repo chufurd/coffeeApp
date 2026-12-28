@@ -30,6 +30,8 @@ npm ci
 npm run local
 ```
 
+Check `node -v` before running these commands. Node 16 and 18 are too old for the current dependencies. If you recently installed a newer Node release on Windows, close and reopen your terminal before retrying.
+
 Open **http://localhost:5000** in your browser and choose **Sign up**. Use Cafe Menu to post your first drink, Explore to browse the feed, and Favorite Cafes to view bookmarks.
 
 The first run downloads a MongoDB binary and starts a real local MongoDB process. No Atlas account, Cloudinary API key, Docker, or .env file is required. The app listens on loopback. Accounts, posts and photos are stored in the ignored `.local/` directory between runs. Press Ctrl+C to stop; you may need to sign in again after restarting.
@@ -45,6 +47,8 @@ docker compose up -d
 cp config/.env.example config/.env
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
+
+On Windows Command Prompt, use `copy config\.env.example config\.env` instead of `cp`; in PowerShell, use `Copy-Item config/.env.example config/.env`.
 
 Paste the generated value into SESSION_SECRET in config/.env; leave IMAGE_STORAGE=local. Then:
 
@@ -65,7 +69,7 @@ npm test
 npm audit
 ```
 
-- **Port 5000 occupied:** run `PORT=5001 npm run local` in Bash and open http://localhost:5001.
+- **Port 5000 occupied:** run `PORT=5001 npm run local` in Bash, `set "PORT=5001" && npm run local` in Windows Command Prompt, or `$env:PORT=5001; npm run local` in PowerShell. Open http://localhost:5001.
 - **MongoDB fails to start:** check OS/CPU compatibility, local permissions, and download access. Try the manual MongoDB/Docker option above.
 - **Upload fails:** select a JPEG or PNG under 5 MB.
 - **Empty feed:** a fresh database starts without drinks; create an account and add a drink.
